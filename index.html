@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏆 小循环对阵表生成器</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 
+                         'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .group-container {
+            margin-bottom: 20px;
+        }
+
+        .group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .group-label {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-success {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-add {
+            width: 100%;
+            padding: 15px;
+            background: transparent;
+            border: 2px dashed #667eea;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 18px;
+            font-size: 1.3em;
+            margin-top: 20px;
+        }
+
+        .result-section {
+            display: none;
+        }
+
+        .result-section.show {
+            display: block;
+        }
+
+        .table-wrapper {
+            margin-bottom: 30px;
+        }
+
+        .table-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .table-title h3 {
+            color: #667eea;
+            font-size: 1.5em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .matrix-table {
+            font-size: 0.9em;
+        }
+
+        .matrix-table th {
+            background: #f5f5f5;
+            font-weight: bold;
+            color: #333;
+            padding: 10px 8px;
+            text-align: center;
+            border: 1px solid #ddd;
+            min-width: 60px;
+        }
+
+        .matrix-table td {
+            padding: 10px 8px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+
+        .matrix-table .row-number {
+            background: #f5f5f5;
+            font-weight: bold;
+            width: 40px;
+        }
+
+        .matrix-table .player-name {
+            text-align: left;
+            font-weight: 500;
+            background: #fafafa;
+            min-width: 100px;
+        }
+
+        .matrix-cell {
+            width: 60px;
+            height: 40px;
+            background: #e0e0e0;
+        }
+
+        .matrix-cell.diagonal {
+            background: linear-gradient(135deg, #4fc3f7 0%, #29b6f6 100%);
+        }
+
+        .matrix-cell.match {
+            background: white;
+            border: 1px solid #ddd;
+        }
+
+        .formula-cell {
+            position: relative;
+        }
+
+        .formula-hint {
+            color: #667eea;
+            font-weight: bold;
+            margin-left: 5px;
+            cursor: help;
+            font-size: 1.2em;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        th {
+            background: #f5f5f5;
+            font-weight: bold;
+            color: #333;
+        }
+
+        tr:hover {
+            background: #f9f9f9;
+        }
+
+        .pairings {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .pairings h4 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .pairing-round {
+            margin-bottom: 10px;
+            line-height: 1.8;
+        }
+
+        .round-label {
+            font-weight: bold;
+            color: #764ba2;
+            margin-right: 10px;
+        }
+
+        .tips {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .tips h4 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .tips ul {
+            list-style-position: inside;
+            color: #856404;
+        }
+
+        .tips li {
+            margin-bottom: 5px;
+        }
+
+        .copy-textarea {
+            width: 100%;
+            min-height: 200px;
+            font-family: monospace;
+            font-size: 0.9em;
+            margin-bottom: 15px;
+            background: #f5f5f5;
+        }
+
+        .success-message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #4caf50;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 1000;
+            animation: slideIn 0.3s;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .card {
+                padding: 20px;
+            }
+
+            .btn {
+                padding: 8px 15px;
+                font-size: 0.9em;
+            }
+
+            table {
+                font-size: 0.9em;
+            }
+
+            th, td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏆 小循环对阵表生成器</h1>
+            <p>快速生成小循环对阵表，一键复制到腾讯文档</p>
+        </div>
+
+        <div class="card">
+            <div class="tips">
+                <h4>💡 使用说明</h4>
+                <ul>
+                    <li>每组输入选手名字，用空格分隔</li>
+                    <li>例如：段老师 马老师 薛老师 王老师 钟老师 李老师</li>
+                    <li>支持添加多个组</li>
+                    <li>生成后可以一键复制所有内容到腾讯文档</li>
+                </ul>
+            </div>
+
+            <div id="groupsContainer">
+                <!-- Groups will be added here dynamically -->
+            </div>
+
+            <button class="btn btn-add" onclick="addGroup()">+ 添加组</button>
+            <button class="btn btn-primary generate-btn" onclick="generatePairings()">生成对阵表</button>
+        </div>
+
+    <div id="resultSection" class="result-section">
+	<div class="card">
+	    <h2 style="margin-bottom: 20px; color: #667eea;">📋 对阵表</h2>
+
+	    <div style="margin-bottom: 20px;">
+		<button class="btn btn-success" onclick="copyAllText()">📋 复制全部内容</button>
+		<button class="btn btn-primary" onclick="exportToExcel()" style="margin-left: 10px;">📊 导出为Excel</button>
+		<button class="btn btn-secondary" onclick="backToInput()" style="margin-left: 10px;">返回修改</button>
+	    </div>
+
+	    <div id="resultsContainer"></div>
+
+	    <div style="margin-top: 20px;">
+		<h4 style="margin-bottom: 15px;">📝 格式化文本（可直接粘贴到腾讯文档）：</h4>
+		<textarea id="copyTextarea" class="copy-textarea" readonly></textarea>
+	    </div>
+
+	    <div class="tips" style="margin-top: 20px;">
+		<h4>💡 使用说明：</h4>
+		<ul>
+		    <li><strong>复制全部内容：</strong>复制纯文本到腾讯文档，粘贴后手动设置颜色</li>
+		    <li><strong>导出为Excel：</strong>生成Excel文件，直接上传到腾讯表格</li>
+		</ul>
+	    </div>
+	</div>
+    </div>
+
+    <div id="successMessage" class="success-message">
+        ✓ 已复制到剪贴板！
+    </div>
+
+    <script>
+        let groupCount = 1;
+
+        // Initialize with one group
+        function init() {
+            addGroup();
+            // Pre-fill with example data
+            document.querySelector('textarea').value = '段老师 马老师 薛老师 王老师 钟老师 李老师';
+        }
+
+        function addGroup() {
+            const container = document.getElementById('groupsContainer');
+            const groupDiv = document.createElement('div');
+            groupDiv.className = 'group-container';
+            groupDiv.innerHTML = `
+                <div class="group-header">
+                    <span class="group-label">第${groupCount}组</span>
+                    <button class="btn btn-danger" onclick="removeGroup(this)">删除</button>
+                </div>
+                <textarea placeholder="输入棋手名字，用空格分隔&#10;例如: 段老师 马老师 薛老师 王老师 钟老师 李老师"></textarea>
+            `;
+            container.appendChild(groupDiv);
+            groupCount++;
+        }
+
+        function removeGroup(btn) {
+            const containers = document.querySelectorAll('.group-container');
+            if (containers.length <= 1) {
+                alert('至少保留一组！');
+                return;
+            }
+            btn.closest('.group-container').remove();
+        }
+
+        function generatePairings() {
+            const textareas = document.querySelectorAll('.group-container textarea');
+            const groups = [];
+
+            textareas.forEach(textarea => {
+                const value = textarea.value.trim();
+                if (value) {
+                    const players = value.split(/\s+/).filter(p => p);
+                    if (players.length > 0) {
+                        groups.push(players);
+                    }
+                }
+            });
+
+            if (groups.length === 0) {
+                alert('请至少输入一组选手！');
+                return;
+            }
+
+            displayResults(groups);
+        }
+
+        function displayResults(groups) {
+            const resultsContainer = document.getElementById('resultsContainer');
+            const copyTextarea = document.getElementById('copyTextarea');
+            
+            resultsContainer.innerHTML = '';
+            let allText = '';
+            let currentRow = 1; // Track current row for formula generation
+
+            groups.forEach((players, groupIndex) => {
+                const tableWrapper = document.createElement('div');
+                tableWrapper.className = 'table-wrapper';
+
+                const groupName = `${groupIndex + 1}组`;
+                
+                // Create pairing matrix
+                const pairingRules = [
+                    '1-6,2-5,3-4',
+                    '1-5,2-4,3-6',
+                    '1-4,2-3,5-6',
+                    '1-3,2-6,4-5',
+                    '1-2,3-5,4-6'
+                ];
+
+                // Build matrix of who plays whom
+                const matrix = Array(players.length).fill(0).map(() => Array(players.length).fill(false));
+                
+                pairingRules.forEach(rule => {
+                    const pairs = rule.split(',');
+                    pairs.forEach(pair => {
+                        const [p1, p2] = pair.split('-').map(num => parseInt(num) - 1);
+                        if (p1 < players.length && p2 < players.length) {
+                            matrix[p1][p2] = true;
+                            matrix[p2][p1] = true;
+                        }
+                    });
+                });
+
+                // Generate matrix table HTML
+                let tableHTML = `
+                    <div class="table-title">
+                        <h3>${groupName}</h3>
+                        <button class="btn btn-success" onclick="copySingleTable(${groupIndex})">复制本组</button>
+                    </div>
+                    <table class="matrix-table">
+                        <thead>
+                            <tr>
+                                <th>${groupName}</th>
+                                <th></th>
+                `;
+
+                // Header row with player names
+                players.forEach(player => {
+                    tableHTML += `<th>${player}</th>`;
+                });
+                tableHTML += `<th>总分</th><th>排名</th></tr></thead><tbody>`;
+
+                // Data rows
+                players.forEach((player, i) => {
+                    tableHTML += `<tr><td class="row-number">${i + 1}</td><td class="player-name">${player}</td>`;
+                    
+                    // Matrix cells
+                    players.forEach((opponent, j) => {
+                        if (i === j) {
+                            // Diagonal - self (blue background)
+                            tableHTML += `<td class="matrix-cell diagonal"></td>`;
+                        } else if (matrix[i][j]) {
+                            // These players will play each other (white/empty)
+                            tableHTML += `<td class="matrix-cell match"></td>`;
+                        } else {
+                            // No match (gray background)
+                            tableHTML += `<td class="matrix-cell"></td>`;
+                        }
+                    });
+                    
+                    // Calculate column letters for Excel formula display
+                    const firstCol = String.fromCharCode(67); // 'C'
+                    const lastCol = String.fromCharCode(67 + players.length - 1);
+                    const rowNum = i + 2;
+                    tableHTML += `<td class="formula-cell">0 <span class="formula-hint" title="Excel公式: =SUM(${firstCol}${rowNum}:${lastCol}${rowNum})">Σ</span></td><td></td></tr>`;
+                });
+
+                tableHTML += `</tbody></table>`;
+
+                tableWrapper.innerHTML = tableHTML;
+                resultsContainer.appendChild(tableWrapper);
+
+                // Generate text for copying (tab-separated for spreadsheet)
+                // Track row numbers for formulas
+                const headerRow = currentRow;
+                currentRow++; // Move to first data row
+                
+                let text = `${groupName}\t\t${players.join('\t')}\t总分\t排名\n`;
+                players.forEach((player, i) => {
+                    text += `${i + 1}\t${player}`;
+                    players.forEach((opponent, j) => {
+                        text += '\t';
+                    });
+                    
+                    // Add SUM formula for 总分 column
+                    const firstCol = 'C';
+                    const lastCol = String.fromCharCode(67 + players.length - 1); // C + number of players - 1
+                    const dataRow = currentRow + i;
+                    text += `\t=SUM(${firstCol}${dataRow}:${lastCol}${dataRow})\t\n`;
+                });
+
+                currentRow += players.length; // Move past this group's data rows
+                allText += text + '\n';
+            });
+
+            copyTextarea.value = allText;
+            document.getElementById('resultSection').classList.add('show');
+            document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function copyAllText() {
+            const textarea = document.getElementById('copyTextarea');
+            textarea.select();
+            document.execCommand('copy');
+            showSuccessMessage('✓ 已复制到剪贴板！');
+        }
+
+        function copySingleTable(groupIndex) {
+            const textareas = document.querySelectorAll('.group-container textarea');
+            const value = Array.from(textareas)[groupIndex].value.trim();
+            const players = value.split(/\s+/).filter(p => p);
+
+            let text = `${groupIndex + 1}组\t\t${players.join('\t')}\t总分\t排名\n`;
+            players.forEach((player, index) => {
+                text += `${index + 1}\t${player}`;
+                // Add empty cells for the matrix
+                for (let i = 0; i < players.length; i++) {
+                    text += '\t';
+                }
+                
+                // Add SUM formula for 总分 column
+                // Assuming this will be pasted starting at row 1 (header) and row 2 is first data row
+                const firstCol = 'C';
+                const lastCol = String.fromCharCode(67 + players.length - 1);
+                const dataRow = index + 2; // Row 1 is header, data starts at row 2
+                text += `\t=SUM(${firstCol}${dataRow}:${lastCol}${dataRow})\t\n`;
+            });
+
+            // Copy to clipboard
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = text;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextarea);
+            showSuccessMessage('✓ 已复制到剪贴板！');
+        }
+
+        function showSuccessMessage(message = '✓ 已复制到剪贴板！') {
+            const msg = document.getElementById('successMessage');
+            msg.textContent = message;
+            msg.classList.add('show');
+            setTimeout(() => {
+                msg.classList.remove('show');
+            }, 2000);
+        }
+
+        function backToInput() {
+            document.getElementById('resultSection').classList.remove('show');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+
+        function exportToExcel() {
+            const workbook = XLSX.utils.book_new();
+            const textareas = document.querySelectorAll('.group-container textarea');
+            
+            // Collect all worksheet data in one array
+            const allWsData = [];
+            let currentRow = 0;
+            const groupStyleInfo = [];
+            
+            textareas.forEach((textarea, groupIndex) => {
+                const value = textarea.value.trim();
+                if (!value) return;
+                
+                const players = value.split(/\s+/).filter(p => p);
+                if (players.length === 0) return;
+
+                // Add empty line between groups (except for the first group)
+                if (groupIndex > 0) {
+                    allWsData.push(Array(players.length + 4).fill(''));
+                    currentRow++;
+                }
+
+                // Header row
+                const headerRow = [`${groupIndex + 1}组`, '', ...players, '总分', '排名'];
+                allWsData.push(headerRow);
+                const headerRowIndex = currentRow;
+                currentRow++;
+                
+                // Generate pairing matrix
+                const pairingRules = [
+                    '1-6,2-5,3-4',
+                    '1-5,2-4,3-6',
+                    '1-4,2-3,5-6',
+                    '1-3,2-6,4-5',
+                    '1-2,3-5,4-6'
+                ];
+
+                const matrix = Array(players.length).fill(0).map(() => Array(players.length).fill(false));
+                
+                pairingRules.forEach(rule => {
+                    const pairs = rule.split(',');
+                    pairs.forEach(pair => {
+                        const [p1, p2] = pair.split('-').map(num => parseInt(num) - 1);
+                        if (p1 < players.length && p2 < players.length) {
+                            matrix[p1][p2] = true;
+                            matrix[p2][p1] = true;
+                        }
+                    });
+                });
+
+                // Data rows
+                players.forEach((player, i) => {
+                    const row = [i + 1, player];
+                    players.forEach((opponent, j) => {
+                        row.push(''); // Empty cells for scores
+                    });
+                    // Add SUM formula for 总分 column
+                    const firstCol = XLSX.utils.encode_col(2); // Column C (first player column)
+                    const lastCol = XLSX.utils.encode_col(1 + players.length); // Last player column
+                    const rowNum = currentRow + 1; // Excel row number (1-indexed)
+                    row.push({ f: `SUM(${firstCol}${rowNum}:${lastCol}${rowNum})` });
+                    row.push(''); // Empty ranking
+                    allWsData.push(row);
+                    currentRow++;
+                });
+
+                // Store matrix for this group to apply styles later
+                groupStyleInfo.push({
+                    headerRowIndex,
+                    dataStartRow: headerRowIndex + 1,
+                    dataEndRow: currentRow - 1,
+                    players,
+                    matrix
+                });
+            });
+
+            // Create single worksheet with all data
+            const ws = XLSX.utils.aoa_to_sheet(allWsData);
+
+            // Set column widths (assuming max 6 players)
+            const colWidths = [
+                { wch: 8 },  // 序号
+                { wch: 15 }, // 选手名
+                { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, // Up to 6 players
+                { wch: 8 },  // 总分
+                { wch: 8 }   // 排名
+            ];
+            ws['!cols'] = colWidths;
+
+            // Apply cell styles for each group - using simpler style format for Numbers compatibility
+            groupStyleInfo.forEach(groupStyle => {
+                const { headerRowIndex, dataStartRow, dataEndRow, players, matrix } = groupStyle;
+
+                // Style header row
+                for (let C = 0; C < 2 + players.length + 2; C++) {
+                    const cellAddress = XLSX.utils.encode_cell({ r: headerRowIndex, c: C });
+                    if (!ws[cellAddress]) {
+                        ws[cellAddress] = { t: 's', v: '' };
+                    }
+                    ws[cellAddress].s = {
+                        fill: { patternType: "solid", fgColor: { rgb: "FFF5F5F5" } },
+                        font: { bold: true, color: { rgb: "FF000000" } },
+                        alignment: { horizontal: "center", vertical: "center" },
+                        border: {
+                            top: { style: "thin", color: { rgb: "FF000000" } },
+                            bottom: { style: "thin", color: { rgb: "FF000000" } },
+                            left: { style: "thin", color: { rgb: "FF000000" } },
+                            right: { style: "thin", color: { rgb: "FF000000" } }
+                        }
+                    };
+                }
+
+                // Style data rows
+                for (let R = dataStartRow; R <= dataEndRow; R++) {
+                    const playerIndex = R - dataStartRow;
+                    
+                    for (let C = 0; C < 2 + players.length + 2; C++) {
+                        const cellAddress = XLSX.utils.encode_cell({ r: R, c: C });
+                        
+                        if (!ws[cellAddress]) {
+                            ws[cellAddress] = { t: 's', v: '' };
+                        }
+
+                        let cellStyle = {
+                            alignment: { horizontal: "center", vertical: "center" },
+                            border: {
+                                top: { style: "thin", color: { rgb: "FFDDDDDD" } },
+                                bottom: { style: "thin", color: { rgb: "FFDDDDDD" } },
+                                left: { style: "thin", color: { rgb: "FFDDDDDD" } },
+                                right: { style: "thin", color: { rgb: "FFDDDDDD" } }
+                            }
+                        };
+
+                        // First column (序号)
+                        if (C === 0) {
+                            cellStyle.fill = { patternType: "solid", fgColor: { rgb: "FFF5F5F5" } };
+                            cellStyle.font = { bold: true };
+                        }
+                        // Second column (选手名)
+                        else if (C === 1) {
+                            cellStyle.fill = { patternType: "solid", fgColor: { rgb: "FFFAFAFA" } };
+                            cellStyle.font = { bold: true };
+                            cellStyle.alignment = { horizontal: "left", vertical: "center" };
+                        }
+                        // Matrix cells
+                        else if (C >= 2 && C < 2 + players.length) {
+                            const opponentIndex = C - 2;
+                            
+                            // Diagonal (self) - Blue
+                            if (playerIndex === opponentIndex) {
+                                cellStyle.fill = { patternType: "solid", fgColor: { rgb: "FF29B6F6" } };
+                            }
+                            // Match pairing - White
+                            else if (matrix[playerIndex] && matrix[playerIndex][opponentIndex]) {
+                                cellStyle.fill = { patternType: "solid", fgColor: { rgb: "FFFFFFFF" } };
+                            }
+                            // No match - Gray
+                            else {
+                                cellStyle.fill = { patternType: "solid", fgColor: { rgb: "FFE0E0E0" } };
+                            }
+                        }
+
+                        ws[cellAddress].s = cellStyle;
+                    }
+                }
+            });
+
+            // Add worksheet to workbook
+            XLSX.utils.book_append_sheet(workbook, ws, '小循环');
+
+            // Generate dynamic filename based on current date
+            const now = new Date();
+            let year = now.getFullYear();
+            let month = now.getMonth() + 1; // JavaScript months are 0-indexed
+            const day = now.getDate();
+            
+            // If date >= 15, use next month
+            if (day >= 15) {
+                month += 1;
+                // If month becomes 13 (after December), roll over to January of next year
+                if (month > 12) {
+                    month = 1;
+                    year += 1;
+                }
+            }
+            
+            // Format month with leading zero if needed
+            const monthStr = month.toString().padStart(2, '0');
+            const filename = `${year}年${monthStr}月小循环.xlsx`;
+
+            // Generate Excel file and download with better Excel format
+            XLSX.writeFile(workbook, filename, { 
+                bookType: 'xlsx',
+                cellStyles: true
+            });
+            showSuccessMessage('Excel文件已下载！请上传到腾讯文档。');
+        }
+
+        function showSuccessMessage(message = '✓ 已复制到剪贴板！') {
+            const msg = document.getElementById('successMessage');
+            msg.textContent = message;
+            msg.classList.add('show');
+            setTimeout(() => {
+                msg.classList.remove('show');
+            }, 2000);
+        }
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+</html>
